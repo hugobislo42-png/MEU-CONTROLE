@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ritmo &amp; Finanças</title>
+  <meta name="claude:search" content="App de controle de hábitos e finanças pessoais em português. Permite marcar hábitos diários, registrar entradas e saídas em reais, ver o saldo e exportar ou importar um backup." />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.16);
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --radius: 16px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f1f5f9;
+        --surface: #ffffff;
+        --surface-2: #f8fafc;
+        --text: #0f172a;
+        --muted: #64748b;
+        --border: rgba(15, 23, 42, 0.1);
+        --accent: #0284c7;
+        --accent-2: #16a34a;
+        --shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.12), transparent 45%), var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button, input, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 10px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); }
+    button:active { transform: scale(0.98); }
+
+    button.primary {
+      background: var(--accent);
+      color: #04101f;
+      border-color: transparent;
+      font-weight: 600;
+    }
+    button.danger {
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.35);
+      background: transparent;
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .tab {
+      border: 0;
+      background: transparent;
+      padding: 9px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .tab.active {
+      background: var(--surface-2);
+      color: var(--text);
+      box-shadow: var(--shadow);
+    }
+
+    .grid-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label { font-size: 0.82rem; color: var(--muted); }
+    .kpi-value { font-size: 1.45rem; font-weight: 700; margin-top: 6px; }
+    .pos { color: var(--accent-2); }
+    .neg { color: var(--danger); }
+
+    .progress-track {
+      height: 10px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    form.row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    input, select {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .item-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .check {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .check.done {
+      background: var(--accent-2);
+      color: #052e16;
+      border-color: transparent;
+    }
+
+    .title { font-weight: 600; }
+    .title.done { text-decoration: line-through; color: var(--muted); }
+    .meta { font-size: 0.82rem; color: var(--muted); }
+
+    .pill {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .hidden { display: none; }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 12px;
+      font-size: 0.92rem;
+    }
+    .hidden { display: none !important; }
+    .add { width: 100%; margin-bottom: 16px; font-weight: 700; }
+    .sources { margin-bottom: 16px; }
+    .item { flex-wrap: wrap; }
+    .actions { display: flex; gap: 8px; align-items: center; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+    #monthSel { width: 100%; margin-bottom: 16px; }
+    dialog { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; max-width: min(340px, 90vw); }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+    dialog div { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>Ritmo &amp; Finanças</h1>
+        <p id="todayLabel"></p>
+      </div>
+      <div class="toolbar">
+        <button type="button" id="exportBtn">Exportar JSON</button>
+        <button type="button" id="importBtn">Importar JSON</button>
+        <input type="file" id="importFile" accept="application/json" class="hidden" />
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="habits" role="tab">Hábitos</button>
+      <button class="tab" data-tab="finance" role="tab">Finanças</button>
+    </nav>
+
+    <section class="grid-kpis">
+      <div class="card">
+        <div class="kpi-label">Hábitos hoje</div>
+        <div class="kpi-value" id="habitKpi">0 / 0</div>
+        <div class="progress-track"><div class="progress-fill" id="habitBar"></div></div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Saldo atual</div>
+        <div class="kpi-value" id="balanceKpi">R$ 0,00</div>
+        <div class="meta" id="monthFlowMeta">Entradas R$ 0,00 · Saídas R$ 0,00</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label" id="goalLabel">Meta</div>
+        <div class="kpi-value" id="goalKpi">Sem meta</div>
+        <div class="progress-track"><div class="progress-fill" id="goalBar"></div></div>
+        <div class="meta" id="goalMeta"></div>
+        <button type="button" id="goalToggle" style="margin-top:10px">+ Definir meta</button>
+        <form class="row hidden" id="goalForm" style="margin:10px 0 0">
+          <input type="text" id="goalName" placeholder="Meta (ex.: Viagem)" required />
+          <input type="number" id="goalAmount" step="0.01" min="0.01" placeholder="Valor (R$)" required />
+          <button type="submit" class="primary">Salvar meta</button>
+        </form>
+      </div>
+    </section>
+
+    <main id="habitsTab" class="card">
+      <button type="button" class="add primary" id="habitToggle">+ Novo hábito</button>
+      <form class="row hidden" id="habitForm">
+        <input type="text" id="habitName" placeholder="Novo hábito (ex.: Ler 15 min)" required />
+        <select id="habitCat">
+          <option value="Saúde">Saúde</option>
+          <option value="Estudo">Estudo</option>
+          <option value="Trabalho">Trabalho</option>
+          <option value="Casa">Casa</option>
+          <option value="__outra">+ Outra categoria</option>
+        </select>
+        <input type="text" id="habitCustom" class="hidden" maxlength="30" placeholder="Nome da categoria" />
+        <button type="submit" class="primary" id="habitSubmit">Adicionar</button>
+        <button type="button" class="hidden" id="habitCancel">Cancelar</button>
+      </form>
+      <div class="list" id="habitList"></div>
+    </main>
+
+    <main id="financeTab" class="card hidden">
+      <form class="row" id="txForm">
+        <input type="text" id="txDesc" placeholder="Descrição (ex.: Mercado, Salário)" required />
+        <input type="number" id="txAmount" step="0.01" min="0.01" placeholder="Valor (R$)" required />
+        <select id="txType">
+          <option value="expense">Saída</option>
+          <option value="income">Entrada</option>
+        </select>
+        <input type="text" id="txSource" class="hidden" maxlength="60" placeholder="De onde vem? (ex.: Salário, Freela)" />
+        <select id="txCat">
+          <option value="Essenciais">Essenciais</option>
+          <option value="Moradia">Moradia</option>
+          <option value="Lazer">Lazer</option>
+          <option value="Renda">Renda</option>
+          <option value="Reserva">Reserva</option>
+        </select>
+        <button type="submit" class="primary" id="txSubmit">Registrar</button>
+        <button type="button" class="hidden" id="txCancel">Cancelar</button>
+      </form>
+      <select id="monthSel" aria-label="Mês"></select>
+      <div class="sources" id="chart"></div>
+      <div class="sources" id="sourceList"></div>
+      <div class="list" id="txList"></div>
+    </main>
+  </div>
+
+  <dialog id="dlg">
+    <span id="dlgMsg"></span>
+    <div><button type="button" id="dlgNo">Cancelar</button><button type="button" class="primary" id="dlgYes">OK</button></div>
+  </dialog>
+
+  <script>
+    // Caixa de diálogo própria: confirm() e alert() são bloqueados no app publicado
+    function ask(msg, onlyOk = false) {
+      const d = document.getElementById("dlg");
+      document.getElementById("dlgMsg").textContent = msg;
+      document.getElementById("dlgNo").classList.toggle("hidden", onlyOk);
+      return new Promise(resolve => {
+        const done = (v) => { d.close(); resolve(v); };
+        document.getElementById("dlgYes").onclick = () => done(true);
+        document.getElementById("dlgNo").onclick = () => done(false);
+        d.oncancel = () => resolve(false);
+        d.showModal();
+      });
+    }
+
+    const STORAGE_KEY = "ritmo_financas_v1";
+    // Data no fuso do aparelho (toISOString usa UTC e virava o dia às 21h no Brasil)
+    const dateKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const todayKey = () => dateKey(new Date());
+    const yesterdayKey = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dateKey(d); };
+    const newId = () => crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+    // A sequência só vale se o hábito foi feito hoje ou ontem
+    const currentStreak = (h) => (h.lastDone === todayKey() || h.lastDone === yesterdayKey()) ? h.streak : 0;
+    const fmtBRL = (n) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(n);
+
+    const defaultState = () => ({
+      habits: [
+        { id: newId(), name: "Beber 2L de água", cat: "Saúde", streak: 0, lastDone: null },
+        { id: newId(), name: "Revisar gastos do dia", cat: "Casa", streak: 0, lastDone: null }
+      ],
+      transactions: [],
+      goal: null
+    });
+
+    let state = loadState();
+    let selectedMonth = todayKey().slice(0, 7);
+    let editingHabit = null;
+    let editingTx = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          habits: Array.isArray(parsed.habits) ? parsed.habits : [],
+          transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+          goal: parsed.goal || null
+        };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        ask("Não foi possível salvar neste navegador. Exporte o JSON para não perder os dados.", true);
+      }
+      render();
+    }
+
+    function render() {
+      const today = todayKey();
+      document.getElementById("todayLabel").textContent =
+        new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
+
+      // Hábitos
+      const habitList = document.getElementById("habitList");
+      const doneCount = state.habits.filter(h => h.lastDone === today).length;
+      const pct = state.habits.length ? Math.round((doneCount / state.habits.length) * 100) : 0;
+      document.getElementById("habitKpi").textContent = `${doneCount} / ${state.habits.length}`;
+      document.getElementById("habitBar").style.width = `${pct}%`;
+
+      if (!state.habits.length) {
+        habitList.innerHTML = `<div class="empty">Nenhum hábito cadastrado ainda.</div>`;
+      } else {
+        habitList.innerHTML = state.habits.map(h => {
+          const isDone = h.lastDone === today;
+          return `
+            <div class="item">
+              <div class="item-left">
+                <button class="check ${isDone ? "done" : ""}" onclick="toggleHabit('${h.id}')" aria-label="Marcar hábito">${isDone ? "✓" : ""}</button>
+                <div>
+                  <div class="title ${isDone ? "done" : ""}">${escapeHtml(h.name)}</div>
+                  <div class="meta">Sequência: ${currentStreak(h)} dia(s)</div>
+                </div>
+              </div>
+              <div class="actions">
+                <span class="pill">${escapeHtml(h.cat)}</span>
+                <button onclick="editHabit('${h.id}')">Editar</button>
+                <button class="danger" onclick="deleteHabit('${h.id}')">Excluir</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // Finanças
+      const income = state.transactions.filter(t => t.type === "income").reduce((s, t) => s + t.amount, 0);
+      const expense = state.transactions.filter(t => t.type === "expense").reduce((s, t) => s + t.amount, 0);
+      const balance = income - expense;
+
+      const balEl = document.getElementById("balanceKpi");
+      balEl.textContent = fmtBRL(balance);
+      balEl.className = "kpi-value " + (balance >= 0 ? "pos" : "neg");
+      const month = today.slice(0, 7);
+      const monthSum = (type) => state.transactions
+        .filter(t => t.type === type && dateKey(new Date(t.date)).startsWith(month))
+        .reduce((s, t) => s + t.amount, 0);
+      document.getElementById("monthFlowMeta").textContent = `Neste mês: entradas ${fmtBRL(monthSum("income"))} · saídas ${fmtBRL(monthSum("expense"))}`;
+
+      const goal = state.goal;
+      const goalPct = goal ? Math.min(100, Math.max(0, Math.round((balance / goal.amount) * 100))) : 0;
+      document.getElementById("goalLabel").textContent = goal ? `Meta: ${goal.name}` : "Meta";
+      document.getElementById("goalKpi").textContent = goal ? fmtBRL(goal.amount) : "Sem meta";
+      document.getElementById("goalBar").style.width = `${goalPct}%`;
+      document.getElementById("goalMeta").textContent = goal
+        ? (balance >= goal.amount ? "Meta alcançada!" : `${goalPct}% · faltam ${fmtBRL(goal.amount - balance)}`)
+        : "";
+      document.getElementById("goalToggle").textContent = goal ? "Alterar meta" : "+ Definir meta";
+
+      const monthOf = (t) => dateKey(new Date(t.date)).slice(0, 7);
+      const months = [...new Set([month, ...state.transactions.map(monthOf)])].sort().reverse();
+      if (!months.includes(selectedMonth)) selectedMonth = month;
+      document.getElementById("monthSel").innerHTML = months.map(m => {
+        const label = new Date(m + "-15T12:00:00").toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+        return `<option value="${escapeHtml(m)}" ${m === selectedMonth ? "selected" : ""}>${escapeHtml(label)}</option>`;
+      }).join("");
+      const monthTx = state.transactions.filter(t => monthOf(t) === selectedMonth);
+
+      const spent = new Map();
+      monthTx.filter(t => t.type === "expense").forEach(t => spent.set(t.cat, (spent.get(t.cat) || 0) + t.amount));
+      const max = Math.max(0, ...spent.values());
+      document.getElementById("chart").innerHTML = spent.size
+        ? `<div class="kpi-label">Gastos por categoria</div>` + [...spent].sort((a, b) => b[1] - a[1])
+            .map(([name, total]) => `<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px"><span>${escapeHtml(name)}</span><strong>${fmtBRL(total)}</strong></div><div class="progress-track" style="margin-top:4px"><div class="progress-fill" style="width:${(total / max) * 100}%"></div></div></div>`).join("")
+        : "";
+
+      const sources = new Map();
+      monthTx.filter(t => t.type === "income").forEach(t => {
+        const key = t.source || "Não informado";
+        sources.set(key, (sources.get(key) || 0) + t.amount);
+      });
+      document.getElementById("sourceList").innerHTML = sources.size
+        ? `<div class="kpi-label">De onde vem o dinheiro</div>` + [...sources].sort((a, b) => b[1] - a[1])
+            .map(([name, total]) => `<div class="item" style="margin-top:8px"><span class="title">${escapeHtml(name)}</span><strong class="pos">${fmtBRL(total)}</strong></div>`).join("")
+        : "";
+
+      const txList = document.getElementById("txList");
+      if (!monthTx.length) {
+        txList.innerHTML = `<div class="empty">Nenhuma movimentação neste mês.</div>`;
+      } else {
+        txList.innerHTML = [...monthTx].reverse().map(t => `
+          <div class="item">
+            <div class="item-left">
+              <div>
+                <div class="title">${escapeHtml(t.desc)}</div>
+                <div class="meta">${t.source ? "De: " + escapeHtml(t.source) + " · " : ""}${escapeHtml(t.cat)} · ${new Date(t.date).toLocaleDateString("pt-BR")}</div>
+              </div>
+            </div>
+            <div class="actions">
+              <strong class="${t.type === "income" ? "pos" : "neg"}">${t.type === "income" ? "+" : "-"} ${fmtBRL(t.amount)}</strong>
+              <button onclick="editTx('${t.id}')">Editar</button>
+              <button class="danger" onclick="deleteTx('${t.id}')">Excluir</button>
+            </div>
+          </div>
+        `).join("");
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    window.toggleHabit = (id) => {
+      const today = todayKey();
+      const h = state.habits.find(item => item.id === id);
+      if (!h) return;
+      if (h.lastDone === today) {
+        h.streak = Math.max(0, h.streak - 1);
+        h.lastDone = h.streak > 0 ? yesterdayKey() : null;
+      } else {
+        h.streak = currentStreak(h) + 1;
+        h.lastDone = today;
+      }
+      saveState();
+    };
+
+    window.deleteHabit = async (id) => {
+      if (!await ask("Excluir este hábito?")) return;
+      state.habits = state.habits.filter(item => item.id !== id);
+      saveState();
+    };
+
+    window.deleteTx = async (id) => {
+      if (!await ask("Excluir esta movimentação?")) return;
+      state.transactions = state.transactions.filter(item => item.id !== id);
+      saveState();
+    };
+
+    document.getElementById("habitForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("habitName").value.trim();
+      let cat = document.getElementById("habitCat").value;
+      if (cat === "__outra") cat = document.getElementById("habitCustom").value.trim() || "Outra";
+      if (!name) return;
+      const current = state.habits.find(h => h.id === editingHabit);
+      if (current) Object.assign(current, { name, cat });
+      else state.habits.push({ id: newId(), name, cat, streak: 0, lastDone: null });
+      stopHabitEdit();
+      syncFields();
+      saveState();
+    });
+
+    document.getElementById("txForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const desc = document.getElementById("txDesc").value.trim();
+      const amount = parseFloat(document.getElementById("txAmount").value);
+      const type = document.getElementById("txType").value;
+      const cat = type === "income" ? "Renda" : document.getElementById("txCat").value;
+      const source = type === "income" ? document.getElementById("txSource").value.trim() : "";
+      if (!desc || Number.isNaN(amount) || amount <= 0) return;
+      const current = state.transactions.find(t => t.id === editingTx);
+      if (current) Object.assign(current, { desc, amount, type, cat, source });
+      else {
+        state.transactions.push({ id: newId(), desc, amount, type, cat, source, date: new Date().toISOString() });
+        selectedMonth = todayKey().slice(0, 7);
+      }
+      stopTxEdit();
+      syncFields();
+      saveState();
+    });
+
+    const el = (id) => document.getElementById(id);
+    function stopHabitEdit() {
+      editingHabit = null;
+      el("habitForm").reset();
+      el("habitForm").classList.add("hidden");
+      el("habitSubmit").textContent = "Adicionar";
+      el("habitCancel").classList.add("hidden");
+      syncFields();
+    }
+    function stopTxEdit() {
+      editingTx = null;
+      el("txForm").reset();
+      el("txSubmit").textContent = "Registrar";
+      el("txCancel").classList.add("hidden");
+      syncFields();
+    }
+    window.editHabit = (id) => {
+      const h = state.habits.find(item => item.id === id);
+      if (!h) return;
+      editingHabit = id;
+      const known = [...el("habitCat").options].some(o => o.value === h.cat);
+      el("habitName").value = h.name;
+      el("habitCat").value = known ? h.cat : "__outra";
+      el("habitCustom").value = known ? "" : h.cat;
+      el("habitSubmit").textContent = "Salvar";
+      el("habitCancel").classList.remove("hidden");
+      el("habitForm").classList.remove("hidden");
+      syncFields();
+      el("habitForm").scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+    window.editTx = (id) => {
+      const t = state.transactions.find(item => item.id === id);
+      if (!t) return;
+      editingTx = id;
+      el("txDesc").value = t.desc;
+      el("txAmount").value = t.amount;
+      el("txType").value = t.type;
+      el("txCat").value = t.cat;
+      el("txSource").value = t.source || "";
+      el("txSubmit").textContent = "Salvar";
+      el("txCancel").classList.remove("hidden");
+      syncFields();
+      el("txForm").scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+    el("habitCancel").addEventListener("click", stopHabitEdit);
+    el("txCancel").addEventListener("click", stopTxEdit);
+    el("monthSel").addEventListener("change", (e) => { selectedMonth = e.target.value; render(); });
+
+    // Mostra os campos extras só quando fazem sentido
+    function syncFields() {
+      const income = document.getElementById("txType").value === "income";
+      document.getElementById("txSource").classList.toggle("hidden", !income);
+      document.getElementById("txCat").classList.toggle("hidden", income);
+      document.getElementById("habitCustom").classList.toggle("hidden", document.getElementById("habitCat").value !== "__outra");
+    }
+    document.getElementById("txType").addEventListener("change", syncFields);
+    document.getElementById("habitCat").addEventListener("change", syncFields);
+    document.getElementById("habitToggle").addEventListener("click", () => {
+      if (editingHabit) stopHabitEdit();
+      document.getElementById("habitForm").classList.toggle("hidden");
+    });
+    document.getElementById("goalToggle").addEventListener("click", () => {
+      document.getElementById("goalName").value = state.goal?.name || "";
+      document.getElementById("goalAmount").value = state.goal?.amount || "";
+      document.getElementById("goalForm").classList.toggle("hidden");
+    });
+    document.getElementById("goalForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("goalName").value.trim();
+      const amount = parseFloat(document.getElementById("goalAmount").value);
+      if (!name || !(amount > 0)) return;
+      state.goal = { name, amount };
+      e.target.classList.add("hidden");
+      saveState();
+    });
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        document.getElementById("habitsTab").classList.toggle("hidden", tab !== "habits");
+        document.getElementById("financeTab").classList.toggle("hidden", tab !== "finance");
+      });
+    });
+
+    const downloadsReady = window.claude?.use?.("downloads");
+    document.getElementById("exportBtn").addEventListener("click", async () => {
+      const filename = `ritmo-financas-${todayKey()}.json`;
+      const data = JSON.stringify(state, null, 2);
+      const downloads = await downloadsReady;
+      if (downloads) {
+        try { await downloads.save({ filename, data }); } catch { ask("O backup não foi salvo.", true); }
+      } else if (window.claude) {
+        ask("A exportação não está disponível nesta visualização.", true);
+      } else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+        a.download = filename;
+        a.click();
+      }
+    });
+
+    const importFile = document.getElementById("importFile");
+    document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+    importFile.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (Array.isArray(data.habits) && Array.isArray(data.transactions)) {
+          if (!await ask("Substituir os dados atuais pelos do arquivo?")) { e.target.value = ""; return; }
+          // IDs novos e números convertidos, para um arquivo malformado não quebrar o app
+          state = {
+            habits: data.habits.map(h => ({ id: newId(), name: String(h.name), cat: String(h.cat), streak: Number(h.streak) || 0, lastDone: h.lastDone || null })),
+            transactions: data.transactions.map(t => ({ id: newId(), desc: String(t.desc), cat: String(t.cat), type: t.type === "income" ? "income" : "expense", amount: Number(t.amount) || 0, date: t.date, source: String(t.source || "") })),
+            goal: data.goal && Number(data.goal.amount) > 0 ? { name: String(data.goal.name), amount: Number(data.goal.amount) } : null
+          };
+          saveState();
+        } else {
+          ask("Arquivo JSON inválido.", true);
+        }
+      } catch {
+        ask("Arquivo JSON inválido.", true);
+      }
+      e.target.value = "";
+    });
+
+    render();
+
+    // Mantém o que estava sendo digitado quando o app é atualizado
+    const fields = ["habitName", "habitCat", "txDesc", "txAmount", "txType", "txCat", "txSource", "habitCustom", "goalName", "goalAmount"];
+    const hot = window.claude?.hot;
+    const restore = (d) => fields.forEach(id => { if (d?.[id]) document.getElementById(id).value = d[id]; });
+    hot?.snapshot(() => ({ ...Object.fromEntries(fields.map(id => [id, document.getElementById(id).value])), editingHabit, editingTx }));
+    const restoreAll = (d) => {
+      if (d?.editingHabit) editHabit(d.editingHabit);
+      if (d?.editingTx) editTx(d.editingTx);
+      restore(d);
+      syncFields();
+      if (d?.habitName) document.getElementById("habitForm").classList.remove("hidden");
+      if (d?.goalName) document.getElementById("goalForm").classList.remove("hidden");
+    };
+    if (hot?.ready) hot.ready(restoreAll); else restoreAll(hot?.data);
+  </script>
+</body>
+</html>
